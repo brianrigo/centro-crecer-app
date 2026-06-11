@@ -1,0 +1,6 @@
+{
+  "name": "Centro Crecer",
+  "description": "Sistema de gestión integral para centros terapéuticos interdisciplinares. Permite el control de pacientes, registro seguro de sesiones por especialidad, agenda semanal interactiva y bóveda de documentos clínicos con versionado.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

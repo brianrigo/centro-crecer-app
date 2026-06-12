@@ -138,8 +138,41 @@ const isAdmin = currentUser.role === 'Administrador';
       show: currentUser.role !== 'Profesional'
     },
   ];
+  const canAccess = (tab: string) => {
 
-  const renderActiveModule = () => {
+  if (currentUser.role === 'Administrador') {
+    return true;
+  }
+
+  if (currentUser.role === 'Administrativo') {
+    return [
+      'dashboard',
+      'patients',
+      'professionals',
+      'agenda',
+      'attendance',
+      'users'
+    ].includes(tab);
+  }
+
+  if (currentUser.role === 'Profesional') {
+    return [
+      'dashboard',
+      'patients',
+      'professionals',
+      'agenda',
+      'attendance',
+      'clinicals'
+    ].includes(tab);
+  }
+
+  return false;
+};
+ const renderActiveModule = () => {
+
+  if (!canAccess(activeTab)) {
+    return <Dashboard />;
+  }
     switch (activeTab) {
       case 'dashboard':
         return <Dashboard />;

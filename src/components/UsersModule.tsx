@@ -2,10 +2,12 @@ import React from 'react';
 import { useApp } from '../AppContext';
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { Pencil, Trash2 } from 'lucide-react';
 
 export const UsersModule: React.FC = () => {
     const { userProfiles, currentUser } = useApp();
     const [showForm, setShowForm] = useState(false);
+    const [editingUserId, setEditingUserId] = useState<string | null>(null);
     const [newUser, setNewUser] = useState({
     username: '',
     fullName: '',
@@ -13,27 +15,49 @@ export const UsersModule: React.FC = () => {
     role: 'Profesional',
     temporaryPassword: ''
   });
-  const handleCreateUser = async () => {
+  const handleSaveUser = async () => {
 
-  const { error } = await supabase
-    .from('user_profiles')
-    .insert({
-      center_id: '11111111-1111-1111-1111-111111111111',
-      username: newUser.username.trim(),
-      full_name: newUser.fullName,
-      email: newUser.email,
-      role: newUser.role,
-      status: 'Activo',
-      temporary_password: newUser.temporaryPassword,
-      must_change_password: true
-    });
+  if (editingUserId) {
 
-  if (error) {
-    alert(`Error: ${error.message}`);
-    return;
+    const { error } = await supabase
+      .from('user_profiles')
+      .update({
+        username: newUser.username.trim(),
+        full_name: newUser.fullName,
+        email: newUser.email,
+        role: newUser.role
+      })
+      .eq('id', editingUserId);
+
+    if (error) {
+      alert(`Error actualizando: ${error.message}`);
+      return;
+    }
+
+    alert('Usuario actualizado correctamente');
+
+  } else {
+
+    const { error } = await supabase
+      .from('user_profiles')
+      .insert({
+        center_id: '11111111-1111-1111-1111-111111111111',
+        username: newUser.username.trim(),
+        full_name: newUser.fullName,
+        email: newUser.email,
+        role: newUser.role,
+        status: 'Activo',
+        temporary_password: newUser.temporaryPassword,
+        must_change_password: true
+      });
+
+    if (error) {
+      alert(`Error: ${error.message}`);
+      return;
+    }
+
+    alert('Usuario creado correctamente');
   }
-
-  alert('Usuario creado correctamente');
 
   window.location.reload();
 };
@@ -126,10 +150,10 @@ export const UsersModule: React.FC = () => {
 
   <button
     type="button"
-    onClick={handleCreateUser}
+    onClick={handleSaveUser}
     className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold"
   >
-    Guardar Usuario
+    {editingUserId ? 'Actualizar Usuario' : 'Guardar Usuario'}
   </button>
 
   <button
@@ -153,6 +177,7 @@ export const UsersModule: React.FC = () => {
               <th>Rol</th>
               <th>Estado</th>
               <th>Cambio clave</th>
+              <th>Acciones</th>
             </tr>
           </thead>
 
@@ -194,6 +219,58 @@ export const UsersModule: React.FC = () => {
                     </span>
                   )}
                 </td>
+                <td>
+  <div className="flex items-center gap-2">
+
+    <button
+      onClick={() => {
+        setEditingUserId(user.id);
+
+        setNewUser({
+          username: user.username,
+          fullName: user.fullName || user.name,
+          email: user.email || '',
+          role: user.role,
+          temporaryPassword: ''
+        });
+
+        setShowForm(true);
+      }}
+      className="flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold transition"
+    >
+      <Pencil size={14} />
+      Editar
+    </button>
+
+    <button
+      onClick={async () => {
+
+        if (!confirm(`¿Eliminar al usuario ${user.name}?`)) {
+          return;
+        }
+
+        const { error } = await supabase
+          .from('user_profiles')
+          .delete()
+          .eq('id', user.id);
+
+        if (error) {
+          alert(`Error: ${error.message}`);
+          return;
+        }
+
+        alert('Usuario eliminado correctamente');
+
+        window.location.reload();
+      }}
+      className="flex items-center gap-1 px-3 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold transition"
+    >
+      <Trash2 size={14} />
+      Eliminar
+    </button>
+
+  </div>
+</td>
               </tr>
             ))}
           </tbody>

@@ -39,7 +39,7 @@ interface AppContextType {
   auditLogs: AuditLog[];
   userProfiles: UserProfile[];
   roles: AppRole[];
-  saveUserProfile: (profile: UserProfile) => void;
+  saveUserProfile: (profile: UserProfile) => Promise<void>;
   saveRole: (role: AppRole) => void;
   currentUserPermissions: RolePermissions;
   
@@ -84,18 +84,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved === 'true';
   });
 
-  const [patients, setPatients] = useState<Patient[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_PREFIX}patients`);
-    return saved ? JSON.parse(saved) : INITIAL_PATIENTS;
-  });
-
-  const [professionals, setProfessionals] = useState<Professional[]>(() => {
+  /*const [professionals, setProfessionals] = useState<Professional[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_PREFIX}professionals`);
     return saved ? JSON.parse(saved) : INITIAL_PROFESSIONALS;
-  });
+  });*/
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [professionals, setProfessionals] = useState<Professional[]>([]);
+
   useEffect(() => {
   const loadProfessionals = async () => {
-
     const { data, error } = await supabase
       .from('professionals')
       .select('*');
@@ -123,7 +120,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
   const loadAppointments = async () => {
-
     const result = await supabase
       .from('appointments')
       .select('*');
@@ -141,6 +137,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   loadAppointments();
+}, []);
+
+  useEffect(() => {
+  const loadPatients = async () => {
+    const { data, error } = await supabase
+      .from('patients')
+      .select('*');
+
+    console.log('PATIENTS DATA:', data);
+    console.log('PATIENTS ERROR:', error);
+
+    if (!error && data) {
+      const mappedPatients: Patient[] = data.map(patient => ({
+        id: patient.id,
+        centerId: patient.center_id,
+        name: patient.name,
+        documentId: patient.document_id,
+        birthDate: patient.birth_date,
+        status: patient.status,
+        referralSource: patient.referral_source,
+        activeSpecialties: patient.active_specialties || [],
+        phone: patient.phone,
+        email: patient.email,
+        guardianName: patient.guardian_name
+      }));
+
+      setPatients(mappedPatients);
+    }
+  };
+
+  loadPatients();
 }, []);
 
 useEffect(() => {
@@ -656,16 +683,60 @@ useEffect(() => {
     });
   };
 
-  const saveUserProfile = (profile: UserProfile) => {
-    setUserProfiles(prev => {
-      const exists = prev.some(up => up.id === profile.id);
-      if (exists) {
-        return prev.map(up => up.id === profile.id ? profile : up);
-      }
-      return [...prev, profile];
+ const saveUserProfile = async (profile: UserProfile) => {
+      const exists = userProfiles.some(up => up.id === profile.id);
+
+if (exists) {
+
+  const { error } = await supabase
+    .from('user_profiles')
+    .update({
+      username: profile.username,
+      full_name: profile.fullName,
+      email: profile.email,
+      role: profile.role,
+      professional_id: profile.professionalId,
+      status: profile.status,
+      must_change_password: profile.mustChangePassword
+    })
+    .eq('id', profile.id);
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  setUserProfiles(prev =>
+    prev.map(up => up.id === profile.id ? profile : up)
+  );
+
+} else {
+
+  const { error } = await supabase
+    .from('user_profiles')
+    .insert({
+      id: profile.id,
+      center_id: profile.centerId,
+      username: profile.username,
+      full_name: profile.fullName,
+      email: profile.email,
+      role: profile.role,
+      professional_id: profile.professionalId,
+      status: profile.status,
+      must_change_password: profile.mustChangePassword
     });
-    logSecurityAction(`Modificó/creó perfil de usuario: ${profile.name} (${profile.role}).`);
-  };
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  setUserProfiles(prev => [...prev, profile]);
+}
+
+logSecurityAction(
+  `Modificó/creó perfil de usuario: ${profile.name} (${profile.role}).`
+)};
 
   const saveRole = (role: AppRole) => {
     setRoles(prev => {

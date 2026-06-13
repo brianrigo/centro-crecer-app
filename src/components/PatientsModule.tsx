@@ -146,17 +146,19 @@ export const PatientsModule: React.FC = () => {
     e.preventDefault();
     const finalId = selectedPatientForEdit ? selectedPatientForEdit.id : `pat-${Date.now()}`;
     const newOrUpdate: Patient = {
-      id: finalId,
-      name: patientForm.name,
-      documentId: patientForm.documentId,
-      birthDate: patientForm.birthDate,
-      status: patientForm.status,
-      referralSource: patientForm.referralSource,
-      activeSpecialties: patientForm.activeSpecialties,
-      phone: patientForm.phone,
-      email: patientForm.email,
-      guardianName: patientForm.guardianName || undefined
-    };
+  id: finalId,
+  centerId: '11111111-1111-1111-1111-111111111111',
+
+  name: patientForm.name,
+  documentId: patientForm.documentId,
+  birthDate: patientForm.birthDate,
+  status: patientForm.status,
+  referralSource: patientForm.referralSource,
+  activeSpecialties: patientForm.activeSpecialties,
+  phone: patientForm.phone,
+  email: patientForm.email,
+  guardianName: patientForm.guardianName || undefined
+};
     savePatient(newOrUpdate);
     savePatientAssignments(finalId, patientForm.assignedProfessionals);
     setIsPatientModalOpen(false);

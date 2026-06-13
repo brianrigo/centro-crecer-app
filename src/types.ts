@@ -17,7 +17,7 @@ export type ClinicalRecordType = 'Sesión individual' | 'Nota interdisciplinaria
 
 export interface Patient {
   id: string;
-  centerId?: string;
+  centerId: string;
   name: string;
   documentId: string;
   birthDate: string;

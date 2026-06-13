@@ -44,8 +44,8 @@ interface AppContextType {
   currentUserPermissions: RolePermissions;
   
   // Patient Actions
-  savePatient: (patient: Patient) => void;
-  deletePatient: (id: string) => void;
+  savePatient: (patient: Patient) => Promise<void>;
+  deletePatient: (id: string) => Promise<void>;
   savePatientAssignments: (patientId: string, professionalIds: string[]) => void;
   
   // Professional Actions
@@ -396,27 +396,101 @@ useEffect(() => {
   };
 
   // 4. Patient Actions (CRUD)
-  const savePatient = (patient: Patient) => {
-    setPatients(prev => {
-      const exists = prev.some(p => p.id === patient.id);
-      if (exists) {
-        logSecurityAction(`Modificó datos del paciente: ${patient.name} (CI ${patient.documentId}).`);
-        return prev.map(p => p.id === patient.id ? patient : p);
-      } else {
-        logSecurityAction(`Registró nuevo paciente en el sistema: ${patient.name} (CI ${patient.documentId}).`);
-        return [...prev, patient];
-      }
-    });
-  };
+  const savePatient = async (patient: Patient) => {
 
-  const deletePatient = (id: string) => {
-    const target = patients.find(p => p.id === id);
-    if (!target) return;
-    setPatients(prev => prev.filter(p => p.id !== id));
-    // Also remove their appointments, records, documents if requested (cascade is great for cleanliness)
-    setAppointments(prev => prev.filter(a => a.patientId !== id));
-    logSecurityAction(`Eliminó de manera permanente el paciente: ${target.name} (CI ${target.documentId}) junto con sus citas.`);
-  };
+  const exists = patients.some(p => p.id === patient.id);
+
+  if (exists) {
+
+    const { error } = await supabase
+      .from('patients')
+      .update({
+        center_id: patient.centerId,
+        name: patient.name,
+        document_id: patient.documentId,
+        birth_date: patient.birthDate,
+        status: patient.status,
+        referral_source: patient.referralSource,
+        active_specialties: patient.activeSpecialties,
+        phone: patient.phone,
+        email: patient.email,
+        guardian_name: patient.guardianName
+      })
+      .eq('id', patient.id);
+
+    if (error) {
+      console.error('ERROR UPDATE PATIENT:', error);
+      alert(`Error actualizando paciente: ${error.message}`);
+      return;
+    }
+
+    setPatients(prev =>
+      prev.map(p => p.id === patient.id ? patient : p)
+    );
+
+    logSecurityAction(
+      `Modificó datos del paciente: ${patient.name} (CI ${patient.documentId}).`
+    );
+
+  } else {
+
+    const { error } = await supabase
+      .from('patients')
+      .insert({
+        id: patient.id,
+        center_id: patient.centerId,
+        name: patient.name,
+        document_id: patient.documentId,
+        birth_date: patient.birthDate,
+        status: patient.status,
+        referral_source: patient.referralSource,
+        active_specialties: patient.activeSpecialties,
+        phone: patient.phone,
+        email: patient.email,
+        guardian_name: patient.guardianName
+      });
+
+    if (error) {
+      console.error('ERROR INSERT PATIENT:', error);
+      alert(`Error creando paciente: ${error.message}`);
+      return;
+    }
+
+    setPatients(prev => [...prev, patient]);
+
+    logSecurityAction(
+      `Registró nuevo paciente en el sistema: ${patient.name} (CI ${patient.documentId}).`
+    );
+  }
+};
+
+  const deletePatient = async (id: string) => {
+
+  const target = patients.find(p => p.id === id);
+
+  if (!target) return;
+
+  const { error } = await supabase
+    .from('patients')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    console.error('ERROR DELETE PATIENT:', error);
+    alert(`Error eliminando paciente: ${error.message}`);
+    return;
+  }
+
+  setPatients(prev => prev.filter(p => p.id !== id));
+
+  setAppointments(prev =>
+    prev.filter(a => a.patientId !== id)
+  );
+
+  logSecurityAction(
+    `Eliminó de manera permanente el paciente: ${target.name} (CI ${target.documentId}) junto con sus citas.`
+  );
+};
 
   // 5. Professional Actions
   const saveProfessional = (prof: Professional) => {
